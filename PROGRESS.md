@@ -7,15 +7,24 @@ Dokumentasi checkpoint progres pengembangan aplikasi desktop POS Kasir berbasis 
 ## 🎯 Ringkasan Proyek
 - **Target OS**: Windows Desktop (Modern UI Windows 11 style)
 - **Tema Warna**: Merah & Putih (*Crimson Red, Soft White, Slate Dark*)
-- **Fitur Utama yang Telah Tersedia**:
+- **Fitur Utama**:
   - **Halaman Login Kasir**: Multi-Authentication (Face ID Kamera Scan Wajah, PIN Kasir 4 Digit, dan Username/Password).
   - **Dashboard Kasir Penjualan (POS)**:
     - Header kasir terintegrasi (Jam live, Profil Kasir, Status Toko & Terminal).
-    - Katalog produk responsif dengan filter kategori dan pencarian nama/SKU/barcode instan.
+    - Katalog produk responsif dengan filter kategori dan pencarian nama/SKU/barcode instan (`F2`).
     - Keranjang belanja dinamis dengan penyesuai kuantitas `[-] [qty] [+]`, subtotal, diskon member/karyawan, dan kalkulasi PPN 11%.
     - Modal pembayaran multi-metode (**Tunai / Cash** dengan tombol pecahan kilat & hitung kembalian otomatis, **QRIS Dinamis**, dan **Kartu EDC**).
-    - Modal preview & cetak Struk Kasir Thermal realistis (58mm/80mm format).
-    - Alur navigasi lengkap: Login -> Dashboard POS -> Selesai Shift / Logout -> Kembali ke Login.
+    - **Fitur Pengaturan Printer & Struk Kasir (`ui/printer_settings_modal.py`)**:
+      - Pilihan mesin printer Windows terpasang.
+      - Pilihan format kertas thermal (58mm vs 80mm).
+      - Konfigurasi cetak otomatis ke mesin fisik vs auto-save PDF.
+      - Pemilih folder penyimpanan struk PDF dengan file browser.
+      - Kustomisasi nama toko, alamat, no telp, dan pesan footer struk.
+    - **Auto-Download & Generate Struk Digital PDF (`core/printer.py`)**:
+      - Setiap transaksi selesai, otomatis menghasilkan file PDF struk thermal profesional berformat `.pdf`.
+      - Tersimpan rapi di folder `receipts/` (atau folder kustom pilihan kasir).
+      - Tombol aksi instan: "📄 Buka File PDF", "📁 Buka Folder Struk di Windows Explorer", dan "🖨️ Cetak Fisik".
+  - **Repositori Git**: Terhubung dan tersinkronisasi ke `git@github.com:wahyusmktel/POS-MarvelMart.git`.
 
 ---
 
@@ -24,6 +33,7 @@ Dokumentasi checkpoint progres pengembangan aplikasi desktop POS Kasir berbasis 
 - `customtkinter`: Modern UI Windows Framework
 - `Pillow`: Image rendering & asset management
 - `opencv-python (cv2)`: Laptop Camera streaming & Face Detection (Haar Cascade / DNN)
+- `reportlab`: Thermal Receipt PDF Generation (58mm / 80mm format)
 - `numpy`: Image buffer manipulation
 
 ---
@@ -31,7 +41,7 @@ Dokumentasi checkpoint progres pengembangan aplikasi desktop POS Kasir berbasis 
 ## 📌 Checklist Tahapan Pengembangan
 
 ### [x] Tahap 1: Setup Lingkungan & Dependencies
-- [x] Instalasi `customtkinter`, `Pillow`, dan pengecekan `opencv-python`.
+- [x] Instalasi `customtkinter`, `Pillow`, `reportlab`, dan `opencv-python`.
 - [x] Konfigurasi environment Windows.
 
 ### [x] Tahap 2: Arsitektur & Desain Sistem (Tema Merah-Putih)
@@ -57,13 +67,19 @@ Dokumentasi checkpoint progres pengembangan aplikasi desktop POS Kasir berbasis 
 - [x] Buat modul katalog produk & inventaris `core/products.py` (Kategori: Makanan, Minuman, Sembako, Perawatan, Rumah).
 - [x] Buat engine keranjang belanja `core/cart.py` (Kalkulasi subtotal, diskon, PPN 11%, generator struk thermal).
 - [x] Buat komponen kartu produk modern `ui/components/product_card.py`.
-- [x] Buat modal pembayaran interaktif & struk thermal `ui/payment_modal.py` (Cash, QRIS, EDC).
+- [x] Buat modal pembayaran interaktif `ui/payment_modal.py` (Cash, QRIS, EDC).
 - [x] Buat window dashboard kasir utama `ui/pos_dashboard.py` (Header, Katalog Grid, Filter Pills, Barcode Search, Live Cart).
 - [x] Hubungkan alur login -> dashboard transaksi -> logout.
 
-### [x] Tahap 6: Entry Point & Pengujian
+### [x] Tahap 6: Pengaturan Printer & Struk Digital PDF
+- [x] Buat `core/printer.py` untuk manajemen printer thermal, format 58mm/80mm, dan auto-generate PDF struk.
+- [x] Buat `ui/printer_settings_modal.py` untuk konfigurasi mesin printer, folder tujuan PDF, dan info toko.
+- [x] Integrasi auto-save PDF struk setelah transaksi berhasil + tombol buka PDF & folder struk.
+
+### [x] Tahap 7: Entry Point, Pengujian & Git Sync
 - [x] Entry point `app.py`.
 - [x] Pengujian otomatis komprehensif `test_smoke.py`.
+- [x] Push commit ke GitHub `git@github.com:wahyusmktel/POS-MarvelMart.git`.
 
 ---
 
@@ -85,7 +101,7 @@ python app.py
 
 ---
 
-## 🔜 Rencana Tahap Selanjutnya (Opsional / Masa Depan)
-- [ ] Modul Laporan Penjualan Harian & Tutup Buku Shift Kasir (*Z-Report*)
-- [ ] Manajemen Tambah/Edit Produk & Manajemen Stok Masuk (Restock)
-- [ ] Ekspor Laporan ke Excel / PDF
+## ⚡ Shortcut Keyboard di Layar Kasir
+- `F2` : Fokus ke kolom Pencarian Produk / Scan Barcode
+- `F12`: Buka Modal Pembayaran (Checkout)
+- `Esc`: Tutup dialog / modal aktif

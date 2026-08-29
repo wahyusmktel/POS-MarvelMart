@@ -13,6 +13,7 @@ from core.cart import cart_service
 from core.auth import auth_service
 from ui.components.product_card import ProductCard
 from ui.payment_modal import PaymentModal
+from ui.printer_settings_modal import PrinterSettingsModal
 
 class POSDashboardWindow(ctk.CTkToplevel):
     def __init__(self, master, current_user: Dict[str, Any], on_logout_callback: Callable[[], None]):
@@ -130,6 +131,22 @@ class POSDashboardWindow(ctk.CTkToplevel):
             font=ctk.CTkFont(size=12, weight="bold"),
             text_color=config.COLORS["text_light"]
         ).pack(padx=14, pady=4)
+
+        # Printer Settings Button
+        btn_printer = ctk.CTkButton(
+            right_box,
+            text="⚙️ Setting Printer",
+            font=ctk.CTkFont(size=11, weight="bold"),
+            fg_color="#7F1D1D",
+            hover_color="#991B1B",
+            text_color="#FEE2E2",
+            border_width=1,
+            border_color="#B91C1C",
+            corner_radius=8,
+            height=32,
+            command=self._open_printer_settings
+        )
+        btn_printer.pack(side="left", padx=(0, 8))
 
         # Logout / End Shift Button
         btn_logout = ctk.CTkButton(
@@ -643,6 +660,9 @@ class POSDashboardWindow(ctk.CTkToplevel):
         now = datetime.now()
         self.clock_lbl.configure(text=now.strftime("%H:%M:%S"))
         self.after(1000, self._start_clock)
+
+    def _open_printer_settings(self):
+        PrinterSettingsModal(master=self)
 
     def _handle_logout(self):
         self.destroy()

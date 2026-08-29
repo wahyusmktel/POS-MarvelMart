@@ -1,11 +1,14 @@
 """
 Modern Payment Modal & Thermal Receipt Preview
 Supports Cash (with quick nominal buttons & auto-change), QRIS, and Debit/EDC.
+Integrates automatic PDF generation and thermal printer output.
 """
 
 import customtkinter as ctk
+import os
 import config
 from core.cart import cart_service
+from core.printer import printer_service
 from typing import Callable, Dict, Any, Optional
 
 class PaymentModal(ctk.CTkToplevel):
@@ -42,7 +45,7 @@ class PaymentModal(ctk.CTkToplevel):
         self.update_idletasks()
         x = self.master.winfo_x() + (self.master.winfo_width() - 560) // 2
         y = self.master.winfo_y() + (self.master.winfo_height() - 640) // 2
-        self.geometry(f"+{x}+{y}")
+        self.geometry(f"+{max(0, x)}+{max(0, y)}")
 
     def _build_ui(self):
         content = ctk.CTkFrame(self, fg_color="transparent")
@@ -426,20 +429,25 @@ class PaymentModal(ctk.CTkToplevel):
 
         if success and trx:
             self.destroy()
+            
+            # Process receipt (Auto-save PDF / Auto-print physical)
+            printer_results = printer_service.process_receipt(trx)
+            
             # Show receipt dialog
-            ThermalReceiptModal(self.master, trx)
+            ThermalReceiptModal(self.master, trx, printer_results)
             self.on_success(trx)
 
 
 class ThermalReceiptModal(ctk.CTkToplevel):
-    """Realistic Thermal Paper Receipt Preview Dialog"""
-    def __init__(self, master, trx_record: Dict[str, Any]):
+    """Realistic Thermal Paper Receipt Preview Dialog with Direct PDF Actions"""
+    def __init__(self, master, trx_record: Dict[str, Any], printer_results: Optional[Dict[str, Any]] = None):
         super().__init__(master)
         self.trx = trx_record
+        self.printer_results = printer_results or {}
         
-        self.title(f"Struk Pembayaran - {trx_record['trx_id']}")
-        self.geometry("450x620")
-        self.resizable(False, False)
+        self.title(f"Struk Transaksi - {trx_record['trx_id']}")
+        self.geometry("490x700")
+        self.minsize(460, 640)
         self.transient(master)
         self.grab_set()
         self.configure(fg_color="#0F172A")
@@ -449,64 +457,118 @@ class ThermalReceiptModal(ctk.CTkToplevel):
 
     def _center_window(self):
         self.update_idletasks()
-        x = self.master.winfo_x() + (self.master.winfo_width() - 450) // 2
-        y = self.master.winfo_y() + (self.master.winfo_height() - 620) // 2
-        self.geometry(f"+{x}+{y}")
+        x = self.master.winfo_x() + (self.master.winfo_width() - 490) // 2
+        y = self.master.winfo_y() + (self.master.winfo_height() - 700) // 2
+        self.geometry(f"+{max(0, x)}+{max(0, y)}")
 
     def _build_ui(self):
         content = ctk.CTkFrame(self, fg_color="transparent")
-        content.pack(fill="both", expand=True, padx=20, pady=18)
+        content.pack(fill="both", expand=True, padx=18, pady=16)
 
-        # Receipt Paper Container (Thermal paper off-white styling)
+        # PDF Download Status Banner
+        pdf_path = self.printer_results.get("pdf_path", "")
+        if pdf_path:
+            pdf_banner = ctk.CTkFrame(
+                content,
+                fg_color="#1E293B",
+                border_width=1,
+                border_color="#22C55E",
+                corner_radius=8
+            )
+            pdf_banner.pack(fill="x", pady=(0, 10))
+
+            b_row = ctk.CTkFrame(pdf_banner, fg_color="transparent")
+            b_row.pack(fill="x", padx=12, pady=8)
+
+            ctk.CTkLabel(
+                b_row,
+                text="📥 Struk PDF Berhasil Disimpan:",
+                font=ctk.CTkFont(size=11, weight="bold"),
+                text_color="#86EFAC"
+            ).pack(side="left")
+
+            filename = os.path.basename(pdf_path)
+            ctk.CTkLabel(
+                b_row,
+                text=filename,
+                font=ctk.CTkFont(family="Consolas", size=10),
+                text_color="#F8FAFC"
+            ).pack(side="right")
+
+        # Receipt Paper Container (Thermal paper styling)
         paper = ctk.CTkFrame(
             content,
             fg_color="#FFFDF9",
             border_width=2,
-            border_color="#E2E8F0",
+            border_color="#CBD5E1",
             corner_radius=8
         )
-        paper.pack(fill="both", expand=True, pady=(0, 14))
+        paper.pack(fill="both", expand=True, pady=(0, 12))
 
         receipt_text = cart_service.generate_receipt_text(self.trx)
 
         textbox = ctk.CTkTextbox(
             paper,
             font=ctk.CTkFont(family="Consolas", size=11),
-            text_color="#1E293B",
+            text_color="#0F172A",
             fg_color="transparent",
             wrap="none"
         )
-        textbox.pack(fill="both", expand=True, padx=12, pady=12)
+        textbox.pack(fill="both", expand=True, padx=10, pady=10)
         textbox.insert("1.0", receipt_text)
         textbox.configure(state="disabled")
 
-        # Action Buttons
-        btn_box = ctk.CTkFrame(content, fg_color="transparent")
-        btn_box.pack(fill="x")
-        btn_box.grid_columnconfigure((0, 1), weight=1)
+        # Action Buttons (PDF & Printing Controls)
+        action_grid = ctk.CTkFrame(content, fg_color="transparent")
+        action_grid.pack(fill="x")
+        action_grid.grid_columnconfigure((0, 1, 2), weight=1)
 
-        btn_print = ctk.CTkButton(
-            btn_box,
-            text="🖨️ Cetak Struk (Simulasi)",
-            font=ctk.CTkFont(size=12, weight="bold"),
-            fg_color=config.COLORS["primary"],
-            hover_color=config.COLORS["primary_hover"],
-            text_color=config.COLORS["text_light"],
+        # Button 1: Buka PDF
+        btn_open_pdf = ctk.CTkButton(
+            action_grid,
+            text="📄 Buka PDF",
+            font=ctk.CTkFont(size=11, weight="bold"),
+            fg_color="#DC2626",
+            hover_color="#B91C1C",
+            text_color="#FFFFFF",
             corner_radius=8,
-            height=40,
-            command=self.destroy
+            height=38,
+            command=self._on_open_pdf
         )
-        btn_print.grid(row=0, column=0, padx=(0, 6), sticky="ew")
+        btn_open_pdf.grid(row=0, column=0, padx=(0, 4), sticky="ew")
 
-        btn_done = ctk.CTkButton(
-            btn_box,
-            text="Selesai (Tutup)",
-            font=ctk.CTkFont(size=12),
+        # Button 2: Buka Folder Struk
+        btn_open_dir = ctk.CTkButton(
+            action_grid,
+            text="📁 Folder Struk",
+            font=ctk.CTkFont(size=11),
             fg_color="#334155",
             hover_color="#1E293B",
             text_color="#FFFFFF",
             corner_radius=8,
-            height=40,
+            height=38,
+            command=printer_service.open_receipts_folder
+        )
+        btn_open_dir.grid(row=0, column=1, padx=4, sticky="ew")
+
+        # Button 3: Selesai
+        btn_done = ctk.CTkButton(
+            action_grid,
+            text="Tutup (Selesai)",
+            font=ctk.CTkFont(size=11, weight="bold"),
+            fg_color="#16A34A",
+            hover_color="#15803D",
+            text_color="#FFFFFF",
+            corner_radius=8,
+            height=38,
             command=self.destroy
         )
-        btn_done.grid(row=0, column=1, sticky="ew")
+        btn_done.grid(row=0, column=2, padx=(4, 0), sticky="ew")
+
+    def _on_open_pdf(self):
+        pdf_path = self.printer_results.get("pdf_path", "")
+        if not pdf_path or not os.path.exists(pdf_path):
+            # Generate if not exists
+            pdf_path = printer_service.generate_pdf_receipt(self.trx)
+            self.printer_results["pdf_path"] = pdf_path
+        printer_service.open_pdf_file(pdf_path)

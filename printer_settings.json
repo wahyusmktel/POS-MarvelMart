@@ -1,0 +1,12 @@
+{
+    "printer_name": "Default Windows Printer (Simulasi)",
+    "paper_size": "80mm",
+    "auto_save_pdf": true,
+    "auto_print_physical": false,
+    "show_preview_modal": true,
+    "pdf_save_folder": "C:\\Projects\\mainan-py\\receipts",
+    "store_name": "INDOMARVEL MART",
+    "store_address": "JL. MERDEKA NO. 45, JAKARTA",
+    "store_phone": "021-555-8899",
+    "footer_message": "TERIMA KASIH TELAH BERBELANJA DI MARVELMART"
+}

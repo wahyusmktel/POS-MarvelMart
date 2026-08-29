@@ -1,12 +1,14 @@
 """
 Extended Smoke Test for POS Application
-Tests Auth, Camera, Product Catalog, Inventory, Cart Engine, Discounts, PPN Tax, Checkout, and Receipt generation.
+Tests Auth, Camera, Product Catalog, Inventory, Cart Engine, Checkout, Printer Service, and Thermal PDF Generator.
 """
 
+import os
 from core.auth import auth_service
 from core.camera import CameraService
 from core.products import product_service
 from core.cart import cart_service
+from core.printer import printer_service
 
 def test_auth():
     print("[1] Testing PIN Auth...")
@@ -98,15 +100,25 @@ def test_products_and_cart():
     assert indomie["stock"] == (initial_stock - 3), "Inventory stock should decrease"
     print(f"  -> OK: Checkout completed with change Rp {trx['change']:,}")
 
-    receipt_str = cart_service.generate_receipt_text(trx)
-    assert "No. Nota" in receipt_str and "Indomie" in receipt_str
-    print("  -> OK: Thermal receipt generated successfully:")
-    print("--------------------------------------------------")
-    print(receipt_str)
-    print("--------------------------------------------------")
+    return trx
+
+def test_printer_service(trx):
+    print("[9] Testing Thermal PDF Receipt Generation...")
+    pdf_path = printer_service.generate_pdf_receipt(trx)
+    assert os.path.exists(pdf_path), f"PDF file should be created at {pdf_path}"
+    assert os.path.getsize(pdf_path) > 1000, "PDF file should not be empty"
+    print(f"  -> OK: PDF receipt generated successfully at '{pdf_path}' ({os.path.getsize(pdf_path)} bytes)")
+
+    print("[10] Testing Printer Settings Save & Load...")
+    orig_settings = printer_service.get_settings()
+    printer_service.save_settings({"paper_size": "80mm", "auto_save_pdf": True})
+    updated = printer_service.get_settings()
+    assert updated["paper_size"] == "80mm", "Paper size setting should be updated to 80mm"
+    print("  -> OK: Printer settings persisted correctly")
 
 if __name__ == "__main__":
     test_auth()
     test_camera()
-    test_products_and_cart()
-    print("\n[SUCCESS] All POS core tests passed successfully!")
+    trx = test_products_and_cart()
+    test_printer_service(trx)
+    print("\n[SUCCESS] All POS and Printer tests passed successfully!")
